@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Finanzas V15.4</title>
+    
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2c3e50">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --ing: #27ae60; --gas: #e74c3c; --fac: #3498db; --bg: #f0f2f5; --oran: #e67e22; --purp: #9b59b6; --dark: #2c3e50; --oro: #d4af37; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 0; touch-action: manipulation; }
+        .page { width: 100%; min-height: 100vh; padding: 20px; box-sizing: border-box; display: none; }
+        .active { display: block !important; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); max-width: 450px; margin: auto; }
+        #resumen { font-size: 32px; font-weight: bold; text-align: center; margin: 10px 0; color: var(--dark); }
+        input { width: 100%; padding: 12px; margin-bottom: 10px; border: 2px solid #eee; border-radius: 10px; box-sizing: border-box; font-size: 16px; outline: none; }
+        
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
+        .btn-t { border: 2px solid #eee; padding: 10px; border-radius: 12px; background: white; font-size: 10px; font-weight: bold; cursor: pointer; text-align: center; color: #999; }
+        .active-ing { border-color: var(--ing) !important; color: var(--ing) !important; background: #e8f5e9 !important; }
+        .active-gas { border-color: var(--gas) !important; color: var(--gas) !important; background: #ffebee !important; }
+        .active-fac { border-color: var(--fac) !important; color: var(--fac) !important; background: #e3f2fd !important; }
+        
+        .save { width: 100%; background: var(--dark); color: white; border: none; padding: 16px; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .nav-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+        .full-btn { grid-column: span 2; }
+        .btn-nav { background: white; color: var(--dark); border: 2px solid var(--dark); padding: 10px; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 11px; text-align: center; }
+
+        .item { background: white; padding: 12px; border-radius: 10px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 10px solid #ddd; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .v-ing { border-left-color: var(--ing); background: #f9fff9; }
+        .v-gas { border-left-color: var(--gas); background: #fff9f9; }
+        .v-fac { border-left-color: var(--fac); background: #f9fbff; }
+        .monto-destacado { color: var(--oro) !important; font-weight: 900 !important; font-size: 18px; }
+        
+        .panel-totales { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 15px; background: #f8f9fa; padding: 10px; border-radius: 12px; text-align: center; border: 1px solid #eee; }
+        .t-box label { font-size: 9px; display: block; color: #777; font-weight: bold; }
+        .t-box span { font-size: 11px; font-weight: bold; }
+
+        .chart-box { width: 100%; height: 250px; }
+        .period-selector { display: flex; justify-content: center; gap: 5px; margin-bottom: 10px; }
+        .btn-p { background: #eee; border: none; padding: 8px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; font-weight: bold; }
+        .active-p { background: var(--ing); color: white; }
+        #leyenda-evo { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 10px; font-size: 10px; }
+        
+        #btn-install { width: 100%; background: #2c3e50; color: #f1c40f; border: none; padding: 10px; border-radius: 10px; margin-bottom: 15px; font-weight: bold; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="p-home" class="page active">
+    <div class="card">
+        <button id="btn-install" onclick="instalar()">📲 CREAR ACCESO DIRECTO (Instrucciones)</button>
+        <div id="resumen">0,00 €</div>
+        <datalist id="list-con"></datalist>
+        <datalist id="list-fam"></datalist>
+        
+        <input type="text" id="con" placeholder="Concepto" list="list-con" onchange="completarFamilia(this.value)" autocomplete="off">
+        <input type="text" id="prov" placeholder="Familia" list="list-fam" autocomplete="off">
+        <input type="number" id="mon" step="0.01" placeholder="Monto €" inputmode="decimal">
+        <input type="date" id="fecha_reg">
+
+        <div class="grid-3">
+            <div id="bi" class="btn-t" onclick="st('ing')">INGRESO</div>
+            <div id="bg" class="btn-t active-gas" onclick="st('gas')">GASTO</div>
+            <div id="bf" class="btn-t" onclick="st('fac')">FACTURA</div>
+        </div>
+
+        <button id="btn-save" class="save" onclick="add()">💾 GUARDAR</button>
+
+        <div class="nav-menu">
+            <button class="btn-nav" onclick="nav('p-historial')">📂 HISTORIAL</button>
+            <button class="btn-nav" onclick="nav('p-graficos')">📊 GASTOS</button>
+            <button class="btn-nav" style="border-color:var(--ing)" onclick="nav('p-ingresos')">💰 INGRESOS</button>
+            <button class="btn-nav" style="border-color:var(--purp)" onclick="nav('p-comp')">⚖️ COMPARAR</button>
+            <button class="btn-nav full-btn" style="border-color:var(--oran)" onclick="nav('p-fijos')">⚙️ GASTOS FIJOS</button>
+        </div>
+    </div>
+</div>
+
+<div id="p-historial" class="page">
+    <div class="card">
+        <button class="btn-nav" onclick="nav('p-home')">⬅ VOLVER</button>
+        <h3>Historial</h3>
+        <input type="text" id="buscador" placeholder="🔍 Buscar..." onkeyup="render()">
+        <div class="panel-totales">
+            <div class="t-box"><label>INGRESOS</label><span id="hist-ing" style="color:var(--ing)">0€</span></div>
+            <div class="t-box"><label>GASTOS</label><span id="hist-gas" style="color:var(--gas)">0€</span></div>
+            <div class="t-box"><label>NETO</label><span id="hist-neto">0€</span></div>
+        </div>
+        <div id="lista" style="max-height: 55vh; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<div id="p-graficos" class="page"><div class="card"><button class="btn-nav" onclick="nav('p-home')">⬅ VOLVER</button><h3 id="chart-title" style="text-align:center">Gastos</h3><center><button id="btn-res" style="display:none;margin-bottom:10px" onclick="genGrafFam()">⬅ Volver</button></center><div class="chart-box"><canvas id="chartFam"></canvas></div><div id="leyenda-fam" style="margin-top:10px"></div></div></div>
+<div id="p-ingresos" class="page"><div class="card"><button class="btn-nav" onclick="nav('p-home')">⬅ VOLVER</button><h3 style="text-align:center">Ingresos</h3><div style="text-align:center;margin-bottom:10px"><button id="toggleBtn" onclick="toggleVistaEvo()" style="padding:5px 10px;border-radius:15px;border:1px solid #ccc;cursor:pointer">📈 Modo: Líneas</button></div><div class="period-selector"><button class="btn-p active-p" id="p-dia" onclick="setPeriodoEvo('dia')">Día</button><button class="btn-p" id="p-sem" onclick="setPeriodoEvo('sem')">Sem</button><button class="btn-p" id="p-mes" onclick="setPeriodoEvo('mes')">Mes</button><button class="btn-p" id="p-año" onclick="setPeriodoEvo('año')">Año</button></div><div class="chart-box"><canvas id="chartEvo"></canvas></div><div id="leyenda-evo"></div><div id="total-evo" style="text-align:center;font-weight:bold;margin-top:15px;color:var(--ing)"></div></div></div>
+<div id="p-fijos" class="page"><div class="card"><button class="btn-nav" onclick="nav('p-home')">⬅ VOLVER</button><h3>Fijos</h3><input type="text" id="f-con" placeholder="Concepto"><input type="text" id="f-fam" placeholder="Familia"><input type="number" id="f-mon" placeholder="€"><button class="save" style="background:var(--oran)" onclick="addFijo()">➕ AÑADIR</button><div id="lista-fijos" style="margin-top:10px"></div><button class="save" style="margin-top:10px;background:var(--ing)" onclick="aplicarFijos()">✅ CARGAR MES</button></div></div>
+<div id="p-comp" class="page"><div class="card"><button class="btn-nav" onclick="nav('p-home')">⬅ VOLVER</button><h3>Comparativa</h3><div id="res-comp" style="text-align:center;margin-bottom:15px;font-weight:bold"></div><div class="chart-box"><canvas id="chartComp"></canvas></div></div></div>
+
+<script>
+    let d = JSON.parse(localStorage.getItem('cont_v14_2')) || [];
+    let fijos = JSON.parse(localStorage.getItem('fijos_v14_2')) || [];
+    let tipoActual = 'gas', editId = null, cF = null, cC = null, cE = null;
+    let vistaEvo = 'line', periodoEvo = 'dia';
+
+    document.getElementById('fecha_reg').valueAsDate = new Date();
+
+    // Mostrar botón instalación si es Chrome móvil
+    if(navigator.userAgent.includes("Chrome") && navigator.userAgent.includes("Android")) {
+        document.getElementById('btn-install').style.display = 'block';
+    }
+
+    function instalar() {
+        alert("Instrucciones:\n1. Pulsa los 3 puntos (⋮) arriba a la derecha.\n2. Pulsa 'Añadir a la pantalla de inicio'.\n3. Ya tendrás tu icono como una App.");
+    }
+
+    function nav(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'p-graficos') genGrafFam();
+        if(id === 'p-comp') genGrafComp();
+        if(id === 'p-fijos') renderFijos();
+        if(id === 'p-ingresos') genGrafEvo();
+        actualizarDatalists(); render();
+    }
+
+    function st(t) {
+        tipoActual = t;
+        document.getElementById('bi').className = 'btn-t' + (t==='ing'?' active-ing':'');
+        document.getElementById('bg').className = 'btn-t' + (t==='gas'?' active-gas':'');
+        document.getElementById('bf').className = 'btn-t' + (t==='fac'?' active-fac':'');
+    }
+
+    function completarFamilia(v) { 
+        if(!v) return; 
+        const coinc = d.find(x => x.c.toLowerCase() === v.toLowerCase()); 
+        if(coinc) document.getElementById('prov').value = coinc.p; 
+    }
+
+    function actualizarDatalists() {
+        const cUnicos = [...new Set(d.map(x => x.c))].sort();
+        const fUnicas = [...new Set(d.map(x => x.p))].sort();
+        document.getElementById('list-con').innerHTML = cUnicos.map(c => `<option value="${c}">`).join('');
+        document.getElementById('list-fam').innerHTML = fUnicas.map(f => `<option value="${f}">`).join('');
+    }
+
+    function add() {
+        let c = document.getElementById('con').value, p = document.getElementById('prov').value || 'Varios', m = document.getElementById('mon').value, f = document.getElementById('fecha_reg').value;
+        if(!c || !m) return alert("Faltan datos");
+        if(editId) { let i = d.findIndex(x => x.id === editId); d[i] = { ...d[i], c, p, m, t: tipoActual, f }; editId = null; } 
+        else { d.push({ id: Date.now(), c, p, m, t: tipoActual, f }); }
+        localStorage.setItem('cont_v14_2', JSON.stringify(d));
+        document.getElementById('con').value=''; document.getElementById('prov').value=''; document.getElementById('mon').value='';
+        document.getElementById('btn-save').innerText = "💾 GUARDAR"; render();
+    }
+
+    function render() {
+        let global = 0, h_ing = 0, h_gas = 0, html = '', buscar = (document.getElementById('buscador').value || '').toLowerCase();
+        d.forEach(x => { let v = parseFloat(x.m); if(x.t==='ing') global+=v; else global-=v; });
+        document.getElementById('resumen').innerText = global.toLocaleString('es-ES', {minimumFractionDigits:2}) + ' €';
+
+        [...d].sort((a,b)=>new Date(b.f)-new Date(a.f)).forEach(x => {
+            if(x.c.toLowerCase().includes(buscar) || x.p.toLowerCase().includes(buscar)) {
+                let v = parseFloat(x.m);
+                if(x.t === 'ing') h_ing += v; else h_gas += v;
+                let claseMonto = v > 700 ? 'monto-destacado' : '';
+                html += `<div class="item v-${x.t}">
+                    <div><b>${x.c}</b><br><small>${x.p} | ${x.f}</small></div>
+                    <div style="text-align:right">
+                        <b class="${claseMonto}">${v.toLocaleString()}€</b><br>
+                        <span onclick="edit(${x.id})">✏️</span> <span onclick="del(${x.id})">🗑️</span>
+                    </div>
+                </div>`;
+            }
+        });
+        document.getElementById('lista').innerHTML = html;
+        document.getElementById('hist-ing').innerText = h_ing.toLocaleString() + '€';
+        document.getElementById('hist-gas').innerText = h_gas.toLocaleString() + '€';
+        document.getElementById('hist-neto').innerText = (h_ing - h_gas).toLocaleString() + '€';
+        document.getElementById('hist-neto').style.color = (h_ing - h_gas) >= 0 ? 'var(--ing)' : 'var(--gas)';
+    }
+
+    function del(id) { if(confirm("¿Borrar?")) { d = d.filter(x => x.id !== id); localStorage.setItem('cont_v14_2', JSON.stringify(d)); render(); } }
+    function edit(id) {
+        let r = d.find(x => x.id === id); editId = id;
+        document.getElementById('con').value = r.c; document.getElementById('prov').value = r.p;
+        document.getElementById('mon').value = r.m; document.getElementById('fecha_reg').value = r.f;
+        st(r.t); document.getElementById('btn-save').innerText = "✏️ ACTUALIZAR"; nav('p-home');
+    }
+
+    function toggleVistaEvo() { vistaEvo = (vistaEvo === 'line') ? 'doughnut' : 'line'; document.getElementById('toggleBtn').innerText = vistaEvo === 'line' ? '📈 Modo: Líneas' : '⭕ Modo: Redondo'; genGrafEvo(); }
+    function setPeriodoEvo(p) { periodoEvo = p; document.querySelectorAll('.btn-p').forEach(b => b.classList.remove('active-p')); document.getElementById('p-' + p).classList.add('active-p'); genGrafEvo(); }
+    
+    function genGrafEvo() {
+        let ingresos = d.filter(x => x.t === 'ing').sort((a,b) => new Date(a.f) - new Date(b.f));
+        let labels = [], valores = [];
+        if (periodoEvo === 'dia') {
+            let u7 = {}; for(let i=6;i>=0;i--) { let fe=new Date(); fe.setDate(fe.getDate()-i); u7[fe.toISOString().split('T')[0]]=0; }
+            ingresos.forEach(x => { if(u7[x.f]!==undefined) u7[x.f]+=parseFloat(x.m); });
+            labels = Object.keys(u7); valores = Object.values(u7);
+        } else if (periodoEvo === 'mes') {
+            labels = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+            valores = new Array(12).fill(0); let aA = new Date().getFullYear();
+            ingresos.forEach(x => { let fx=new Date(x.f); if(fx.getFullYear()===aA) valores[fx.getMonth()]+=parseFloat(x.m); });
+        } else if (periodoEvo === 'sem') {
+            labels=['Sem 4','Sem 3','Sem 2','Actual']; valores=[0,0,0,0]; let h=new Date();
+            ingresos.forEach(x=>{ let fx=new Date(x.f); let diff=Math.floor((h-fx)/(1000*60*60*24*7)); if(diff>=0&&diff<4) valores[3-diff]+=parseFloat(x.m); });
+        } else if (periodoEvo === 'año') {
+            let años = {}; ingresos.forEach(x => { let a=new Date(x.f).getFullYear(); años[a]=(años[a]||0)+parseFloat(x.m); });
+            labels = Object.keys(años); valores = Object.values(años);
+        }
+        let colores = valores.map((v, i) => (v > 700) ? '#d4af37' : (vistaEvo==='line'?'#27ae60':`hsl(${(i*50)%360},70%,50%)`));
+        if(cE) cE.destroy();
+        cE = new Chart(document.getElementById('chartEvo'), { type: vistaEvo, data: { labels: labels, datasets: [{ data: valores, backgroundColor: vistaEvo==='line'?'rgba(39,174,96,0.1)':colores, borderColor: '#27ae60', fill:true, tension:0.3 }] }, options: { maintainAspectRatio: false } });
+        let legHtml = ''; if(vistaEvo==='doughnut') { labels.forEach((l,i)=>{ if(valores[i]>0) legHtml+=`<div><b style="color:${colores[i]}">■</b> ${l}</div>`; }); }
+        document.getElementById('leyenda-evo').innerHTML = legHtml;
+        document.getElementById('total-evo').innerText = "Total: " + valores.reduce((a,b)=>a+b,0).toLocaleString() + " €";
+    }
+
+    function genGrafFam() {
+        let f = {}; d.filter(x=>x.t!=='ing').forEach(x => f[x.p] = (f[x.p]||0) + parseFloat(x.m));
+        dibujar(f, true);
+    }
+    function dibujar(datos, click) {
+        let lab = Object.keys(datos), val = Object.values(datos); if(cF) cF.destroy();
+        cF = new Chart(document.getElementById('chartFam'), { type: 'doughnut', data: { labels: lab, datasets: [{ data: val, backgroundColor: lab.map((_,i)=>`hsl(${i*80%360},70%,60%)`) }] }, options: { maintainAspectRatio:false, onClick:(e, el) => { if(click && el[0]) genGrafCon(lab[el[0].index]); } } });
+        let leg = ''; lab.forEach((l,i)=> leg+=`<div style="display:flex;justify-content:space-between;font-size:11px"><span><b style="color:hsl(${i*80%360},70%,60%)">■</b> ${l}</span><b>${val[i].toLocaleString()}€</b></div>`);
+        document.getElementById('leyenda-fam').innerHTML = leg;
+    }
+    function genGrafCon(fam) { document.getElementById('chart-title').innerText = fam; document.getElementById('btn-res').style.display = 'inline-block'; let c = {}; d.filter(x=>x.t!=='ing' && x.p===fam).forEach(x => c[x.c] = (c[x.c]||0) + parseFloat(x.m)); dibujar(c, false); }
+    function genGrafComp() { let h = new Date(), ma = h.getMonth(), ya = h.getFullYear(), sa = 0, sp = 0; let mp = ma === 0 ? 11 : ma - 1, yp = ma === 0 ? ya - 1 : ya; d.filter(x=>x.t!=='ing').forEach(x => { let fd = new Date(x.f); if(fd.getMonth()===ma && fd.getFullYear()===ya) sa += parseFloat(x.m); if(fd.getMonth()===mp && fd.getFullYear()===yp) sp += parseFloat(x.m); }); document.getElementById('res-comp').innerHTML = `Ant: ${sp.toLocaleString()}€ | Act: ${sa.toLocaleString()}€`; if(cC) cC.destroy(); cC = new Chart(document.getElementById('chartComp'), { type:'bar', data:{ labels:['Mes Pasado','Mes Actual'], datasets:[{label:'€', data:[sp, sa], backgroundColor:['#ccc','#3498db']}] }, options:{maintainAspectRatio:false} }); }
+    function addFijo() { let c = document.getElementById('f-con').value, p = document.getElementById('f-fam').value || 'Fijo', m = document.getElementById('f-mon').value; if(!c || !m) return; fijos.push({c, p, m}); localStorage.setItem('fijos_v14_2', JSON.stringify(fijos)); renderFijos(); }
+    function renderFijos() { let h = ''; fijos.forEach((x,i) => { h += `<div class="item"><span><b>${x.c}</b></span> <span>${x.m}€ <button onclick="delFijo(${i})" style="border:none;color:red">✕</button></span></div>`; }); document.getElementById('lista-fijos').innerHTML = h; }
+    function delFijo(i) { fijos.splice(i,1); localStorage.setItem('fijos_v14_2', JSON.stringify(fijos)); renderFijos(); }
+    function aplicarFijos() { let hoy = new Date().toISOString().split('T')[0]; fijos.forEach(f => d.push({ id: Date.now()+Math.random(), c:f.c, p:f.p, m:f.m, t:'gas', f:hoy })); localStorage.setItem('cont_v14_2', JSON.stringify(d)); nav('p-home'); }
+    
+    actualizarDatalists(); render();
+</script>
+</body>
+</html>
